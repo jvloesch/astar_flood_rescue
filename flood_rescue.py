@@ -1,4 +1,4 @@
-import math
+import math, heapq
 
 class Node:
     def __init__(self, x, y, name):
@@ -21,6 +21,7 @@ class State:
     def __init__(self, position, visited_nodes, g, shelter, not_visited, father):
         self.position = position
         self.visited_nodes = frozenset(visited_nodes)
+        self.not_visited = frozenset(not_visited)
         self.g = g
         self.h = f_heuristic(position, shelter, not_visited)
         self.f = self.g + self.h
@@ -36,6 +37,49 @@ class State:
     
     def __repr__(self):
         return f"(Position: {self.position}, Visited: {set(self.visited_nodes)})"
+    
+def astar(graph, initial_node, shelter):
+    all_nodes = set(graph.keys())
+
+    not_visited = set()
+    to_be_visited = [] #min_heap
+    counter = 0
+    
+    for node in graph:
+        if node != initial_node:
+            not_visited.add(node)
+
+    initial_state = State(initial_node, frozenset([initial_node]), 0, shelter, frozenset(not_visited), father=None)
+    analyzed_states = {initial_state}
+    heapq.heappush(to_be_visited, (initial_state.f, counter, initial_state))
+    counter += 1
+        
+
+    while to_be_visited:
+        f_current, _, current_state = heapq.heappop(to_be_visited)
+
+        if current_state.position == shelter and current_state.visited_nodes == all_nodes:
+            path = []
+            aux = current_state
+            while(aux is not None):
+                path.append(aux.position.name)
+                aux = aux.father
+            return path[::-1]
+        
+        for neighbour, cost in graph[current_state.position].items():
+            new_visited = set(current_state.visited_nodes)
+            new_visited.add(neighbour)
+            new_not_visited = set(current_state.not_visited)
+            new_not_visited.discard(neighbour)
+
+            new_state = State(neighbour, frozenset(new_visited), current_state.g + cost, shelter, frozenset(new_not_visited), current_state)
+
+            if new_state not in analyzed_states:
+                heapq.heappush(to_be_visited, (new_state.f, counter, new_state))
+                analyzed_states.add(new_state)
+                counter+=1
+    return False
+        
 
 def euclidean_distance(n1, n2):
     return math.sqrt((n2.x - n1.x)**2 + (n2.y - n1.y)**2)
@@ -64,3 +108,5 @@ rescue_graph = {
     p4: {p2:7, shelter:11},
     shelter: {p3:12, p4:11}
 }
+
+print(astar(rescue_graph,p0,shelter))
